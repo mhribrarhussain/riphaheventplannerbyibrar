@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Riphah Event Planner Dashboard</title>
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <style>
+        body { font-family: 'Poppins', sans-serif; }
+        .fade-in { animation: fadeIn 0.5s ease-in-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: #f1f1f1; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    </style>
+</head>
+<body class="bg-slate-100 text-slate-800 min-h-screen">
+
+    <nav class="bg-gradient-to-r from-teal-600 to-emerald-800 shadow-lg sticky top-0 z-40">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16">
+                <div class="flex items-center gap-3">
+                    <i class="fa-solid fa-clipboard-list text-white text-2xl"></i>
+                    <span class="text-white text-xl font-bold tracking-wide">Riphah Planner</span>
+                </div>
+                <div class="flex items-center gap-4">
+                    <div class="text-white/90 text-xs hidden sm:block bg-white/20 px-3 py-1 rounded-full">
+                        <i class="fa-solid fa-clock-rotate-left mr-1" id="refreshIcon"></i> Auto-save
+                    </div>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+
+        <div class="bg-orange-50 border-l-4 border-orange-500 p-4 mb-8 rounded shadow-sm">
+            <div class="flex items-start">
+                <div class="flex-shrink-0">
+                    <i class="fa-solid fa-bullhorn text-orange-500 mt-1"></i>
+                </div>
+                <div class="ml-3">
+                    <h3 class="text-sm font-bold text-orange-800 uppercase tracking-wide">Important CR/GR Instructions</h3>
+                    <ul class="list-disc list-inside text-sm text-orange-700 mt-1 space-y-1">
+                        <li><strong>Stall Bidding:</strong> Interested students must bid by <span class="underline font-bold">coming Tuesday</span>.</li>
+                        <li><strong>Theme Colors:</strong> Each class must wear/display a specific theme color (ribbons allowed).</li>
+                        <li><strong>Engagement:</strong> Discuss with whole class before giving opinions. Strong teams build strong events!</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+        
+        <div class="flex flex-col md:flex-row justify-between items-center gap-4 mb-6">
+            <div class="relative w-full md:w-1/3">
+                <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                    <i class="fa-solid fa-search text-gray-400"></i>
+                </div>
+                <input type="text" id="searchInput" onkeyup="filterEvents()" 
+                    class="block w-full pl-10 pr-3 py-3 border-none shadow-sm rounded-lg bg-white focus:ring-2 focus:ring-teal-500" 
+                    placeholder="Search events...">
+            </div>
+
+            <div class="flex gap-4 text-sm font-medium text-slate-500">
+                <span id="totalEvents">0 Events</span>
+                <span>&bull;</span>
+                <span id="totalParticipants">0 Participants</span>
+            </div>
+
+            <button onclick="openModal()" 
+                class="w-full md:w-auto flex items-center justify-center gap-2 bg-teal-600 hover:bg-teal-700 text-white font-semibold py-2 px-6 rounded-lg shadow-md transition transform hover:-translate-y-0.5">
+                <i class="fa-solid fa-plus"></i> Add Activity
+            </button>
+        </div>
+
+        <div class="hidden md:block overflow-hidden rounded-xl shadow-lg border border-slate-200 bg-white">
+            <table class="min-w-full divide-y divide-slate-100">
+                <thead class="bg-slate-50">
+                    <tr>
+                        <th class="px-6 py-4 text-left text-xs font-bold text-slate-500 uppercase tracking-wider">Event / Activity</th>
+                        <th class="px-6 py-4 text-left text-xs font-bold text-slate-500 uppercase tracking-wider">Responsible (CR/GR)</th>
+                        <th class="px-6 py-4 text-left text-xs font-bold text-slate-500 uppercase tracking-wider">Participants</th>
+                        <th class="px-6 py-4 text-left text-xs font-bold text-slate-500 uppercase tracking-wider">Loc / Time</th>
+                        <th class="px-6 py-4 text-left text-xs font-bold text-slate-500 uppercase tracking-wider">Resources</th>
+                        <th class="px-6 py-4 text-right text-xs font-bold text-slate-500 uppercase tracking-wider">Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="tableBody" class="bg-white divide-y divide-slate-100">
+                    </tbody>
+            </table>
+        </div>
+
+        <div id="mobileCards" class="md:hidden grid grid-cols-1 gap-4">
+            </div>
+
+    </div>
+
+    <div id="eventModal" class="fixed inset-0 z-50 hidden" aria-labelledby="modal-title" role="dialog" aria-modal="true">
+        <div class="fixed inset-0 bg-black/60 backdrop-blur-sm transition-opacity" onclick="closeModal()"></div>
+        <div class="flex items-center justify-center min-h-screen p-4">
+            <div class="bg-white rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden transform transition-all scale-100">
+                <div class="bg-teal-600 px-6 py-4 flex justify-between items-center">
+                    <h3 class="text-lg font-bold text-white" id="modalTitle">Event Details</h3>
+                    <button onclick="closeModal()" class="text-teal-100 hover:text-white"><i class="fa-solid fa-xmark text-xl"></i></button>
+                </div>
+                
+                <div class="p-6 space-y-4">
+                    <input type="hidden" id="editIndex" value="-1">
+                    
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Activity Name</label>
+                        <input type="text" id="inputEvent" class="w-full border-slate-300 rounded-lg p-2.5 bg-slate-50 border focus:ring-teal-500 focus:border-teal-500 outline-none" placeholder="e.g. Poetry Competition">
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-500 uppercase mb-1">CR/GR Responsible</label>
+                            <input type="text" id="inputCrgr" class="w-full border-slate-300 rounded-lg p-2.5 bg-slate-50 border focus:ring-teal-500 outline-none" placeholder="e.g. CR 3rd Sem">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Participants</label>
+                            <input type="text" id="inputParticipants" class="w-full border-slate-300 rounded-lg p-2.5 bg-slate-50 border focus:ring-teal-500 outline-none" placeholder="e.g. Open to all">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Time Slot</label>
+                            <input type="text" id="inputTime" class="w-full border-slate-300 rounded-lg p-2.5 bg-slate-50 border focus:ring-teal-500 outline-none" placeholder="e.g. 11:00 AM">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Location</label>
+                            <input type="text" id="inputRoom" class="w-full border-slate-300 rounded-lg p-2.5 bg-slate-50 border focus:ring-teal-500 outline-none" placeholder="e.g. Main Hall">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Resources Needed</label>
+                        <input type="text" id="inputResources" class="w-full border-slate-300 rounded-lg p-2.5 bg-slate-50 border focus:ring-teal-500 outline-none" placeholder="e.g. Mics, Chairs, Ribbons">
+                    </div>
+                </div>
+
+                <div class="bg-slate-50 px-6 py-4 flex justify-end gap-3">
+                    <button onclick="closeModal()" class="px-4 py-2 text-slate-600 font-medium hover:bg-slate-200 rounded-lg transition">Cancel</button>
+                    <button onclick="submitForm()" class="px-4 py-2 bg-teal-600 text-white font-medium hover:bg-teal-700 rounded-lg shadow transition">Save Activity</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="toast" class="fixed bottom-6 right-6 bg-slate-800 text-white px-6 py-3 rounded-lg shadow-xl translate-y-20 opacity-0 transition-all duration-300 z-50 flex items-center gap-3">
+        <i class="fa-solid fa-check-circle text-teal-400"></i>
+        <span id="toastMsg">Action Completed</span>
+    </div>
+
+    <script>
+        // --- PRE-LOADED RIPHAH DATA ---
+        const initialData = [
+            { event: "Short Welcome Speech", crgr: "Senior CRs", participants: "All Freshers", time: "09:00 AM", room: "Main Auditorium", resources: "Podium, Mic, Flowers" },
+            { event: "E-Games (Deadshot/PUBG)", crgr: "CR CS Dept", participants: "Registered Teams", time: "10:00 - 12:00", room: "Lab 2 & 3", resources: "PCs, Network, Power" },
+            { event: "GK Competition", crgr: "GR Mgmt Dept", participants: "3 per class", time: "10:30 AM", room: "Seminar Hall", resources: "Buzzers, Multimedia" },
+            { event: "Physical Games (Badminton)", crgr: "Sports Society", participants: " registered players", time: "11:00 AM", room: "Sports Complex", resources: "Rackets, Nets, Shuttle" },
+            { event: "Talent Hunt (Skits/Naat/Art)", crgr: "Arts Society", participants: "Individual/Group", time: "12:00 PM", room: "Main Stage", resources: "Props, Audio System" },
+            { event: "Poetry Competition", crgr: "Lit Society", participants: "Individual", time: "01:00 PM", room: "Conference Room", resources: "Mic, Seating" },
+            { event: "Characters (Cosplay)", crgr: "All CRs/GRs", participants: "Selected Students", time: "01:30 PM", room: "Walkway / Stage", resources: "Music, Costumes" },
+            { event: "Jail Stall", crgr: "Discipline Comm", participants: "Open (Ticket Based)", time: "All Day", room: "Grounds", resources: "Jail Setup, Tickets" },
+            { event: "Mr. & Miss Riphah Voting", crgr: "Senior Council", participants: "All Students", time: "All Day", room: "Voting Booth", resources: "Ballot Box, Slips" },
+            { event: "Flower Distribution", crgr: "Seniors", participants: "Juniors", time: "09:15 AM", room: "Entrance", resources: "Fresh Flowers/Ribbons" }
+        ];
+
+        // --- APP LOGIC ---
+
+        function loadData() {
+            const stored = localStorage.getItem('riphahPlanV2');
+            if (stored) return JSON.parse(stored);
+            localStorage.setItem('riphahPlanV2', JSON.stringify({ events: initialData }));
+            return { events: initialData };
+        }
+
+        function saveData(data) {
+            localStorage.setItem('riphahPlanV2', JSON.stringify(data));
+            updateStats(data.events);
+        }
+
+        function updateStats(events) {
+            document.getElementById('totalEvents').innerText = events.length + " Events";
+            // Simple logic to count generic participants
+            document.getElementById('totalParticipants').innerText = events.length * 10 + "+ Est. Participants";
+        }
+
+        function render() {
+            const filter = document.getElementById('searchInput').value.toLowerCase();
+            const data = loadData().events;
+            const tbody = document.getElementById('tableBody');
+            const mobileCards = document.getElementById('mobileCards');
+            
+            tbody.innerHTML = '';
+            mobileCards.innerHTML = '';
+            
+            updateStats(data);
+
+            data.forEach((item, index) => {
+                const searchStr = Object.values(item).join(' ').toLowerCase();
+                if (filter && !searchStr.includes(filter)) return;
+
+                // Desktop Row
+                const tr = document.createElement('tr');
+                tr.className = "hover:bg-slate-50 transition fade-in group";
+                tr.innerHTML = `
+                    <td class="px-6 py-4 whitespace-nowrap"><div class="text-sm font-bold text-slate-700">${item.event}</div></td>
+                    <td class="px-6 py-4 whitespace-nowrap"><span class="px-2 py-1 bg-teal-50 text-teal-700 text-xs font-semibold rounded-md border border-teal-100">${item.crgr}</span></td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-slate-500">${item.participants}</td>
+                    <td class="px-6 py-4 whitespace-nowrap"><div class="flex flex-col text-xs"><span class="font-bold text-slate-600">${item.time}</span><span class="text-slate-400">${item.room}</span></div></td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-slate-500 truncate max-w-xs">${item.resources}</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-right text-sm">
+                        <button onclick="editEvent(${index})" class="text-blue-500 hover:text-blue-700 mr-3"><i class="fa-solid fa-pen-to-square"></i></button>
+                        <button onclick="deleteEvent(${index})" class="text-red-400 hover:text-red-600"><i class="fa-solid fa-trash"></i></button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+
+                // Mobile Card
+                const card = document.createElement('div');
+                card.className = "bg-white p-5 rounded-xl shadow-sm border border-slate-200 fade-in relative";
+                card.innerHTML = `
+                    <div class="flex justify-between items-start mb-3">
+                        <h3 class="font-bold text-slate-800 text-lg">${item.event}</h3>
+                        <div class="flex gap-2">
+                            <button onclick="editEvent(${index})" class="text-blue-500 bg-blue-50 p-2 rounded-lg text-sm"><i class="fa-solid fa-pen"></i></button>
+                            <button onclick="deleteEvent(${index})" class="text-red-500 bg-red-50 p-2 rounded-lg text-sm"><i class="fa-solid fa-trash"></i></button>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-y-2 text-sm text-slate-600 mb-2">
+                        <div><i class="fa-solid fa-user-tie text-teal-500 mr-1"></i> ${item.crgr}</div>
+                        <div><i class="fa-solid fa-clock text-teal-500 mr-1"></i> ${item.time}</div>
+                        <div class="col-span-2"><i class="fa-solid fa-location-dot text-teal-500 mr-1"></i> ${item.room}</div>
+                    </div>
+                    <div class="pt-2 border-t border-slate-100 text-xs text-slate-400">
+                        Needs: ${item.resources}
+                    </div>
+                `;
+                mobileCards.appendChild(card);
+            });
+        }
+
+        // --- FORM HANDLING ---
+
+        function openModal() {
+            document.getElementById('eventModal').classList.remove('hidden');
+            document.getElementById('modalTitle').innerText = "Add New Activity";
+            document.getElementById('editIndex').value = "-1";
+            clearForm();
+        }
+
+        function closeModal() {
+            document.getElementById('eventModal').classList.add('hidden');
+        }
+
+        function clearForm() {
+            ['inputEvent', 'inputCrgr', 'inputParticipants', 'inputTime', 'inputRoom', 'inputResources'].forEach(id => document.getElementById(id).value = '');
+        }
+
+        function submitForm() {
+            const data = loadData();
+            const index = parseInt(document.getElementById('editIndex').value);
+            const newEvent = {
+                event: document.getElementById('inputEvent').value || "Unnamed Event",
+                crgr: document.getElementById('inputCrgr').value || "TBD",
+                participants: document.getElementById('inputParticipants').value || "-",
+                time: document.getElementById('inputTime').value || "TBD",
+                room: document.getElementById('inputRoom').value || "TBD",
+                resources: document.getElementById('inputResources').value || "-"
+            };
+
+            if (index === -1) {
+                data.events.push(newEvent);
+                showToast("Activity Added!");
+            } else {
+                data.events[index] = newEvent;
+                showToast("Activity Updated!");
+            }
+            saveData(data);
+            render();
+            closeModal();
+        }
+
+        window.editEvent = function(index) {
+            const item = loadData().events[index];
+            document.getElementById('modalTitle').innerText = "Edit Activity";
+            document.getElementById('editIndex').value = index;
+            
+            document.getElementById('inputEvent').value = item.event;
+            document.getElementById('inputCrgr').value = item.crgr;
+            document.getElementById('inputParticipants').value = item.participants;
+            document.getElementById('inputTime').value = item.time;
+            document.getElementById('inputRoom').value = item.room;
+            document.getElementById('inputResources').value = item.resources;
+
+            document.getElementById('eventModal').classList.remove('hidden');
+        };
+
+        window.deleteEvent = function(index) {
+            if(confirm("Delete this activity?")) {
+                const data = loadData();
+                data.events.splice(index, 1);
+                saveData(data);
+                render();
+                showToast("Activity Deleted");
+            }
+        };
+
+        function showToast(msg) {
+            const t = document.getElementById('toast');
+            document.getElementById('toastMsg').innerText = msg;
+            t.classList.remove('translate-y-20', 'opacity-0');
+            setTimeout(() => t.classList.add('translate-y-20', 'opacity-0'), 3000);
+        }
+
+        function filterEvents() { render(); }
+
+        // --- INIT & REFRESH ---
+        window.onload = function() {
+            render();
+            // Refresh every 30s to simulate live updates
+            setInterval(() => {
+                render();
+                const icon = document.getElementById('refreshIcon');
+                icon.classList.add('animate-spin');
+                setTimeout(() => icon.classList.remove('animate-spin'), 1000);
+            }, 30000);
+        };
+    </script>
+</body>
+</html>
